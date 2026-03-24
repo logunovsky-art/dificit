@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Личный инструмент трансформации — разрывай цикл страха и избегания">
+<meta name="theme-color" content="#2D6A4F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="BreakTheCycle">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>BreakTheCycle — Разорви цикл</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-deep: #1B4332;
+    --green-mid: #2D6A4F;
+    --green-soft: #52B788;
+    --green-pale: #B7E4C7;
+    --green-mist: #D8F3DC;
+    --cream: #FEFAE0;
+    --sand: #F4E8C1;
+    --warm-gray: #6B705C;
+    --text: #1A1A18;
+    --text-muted: #6B705C;
+    --bg: #FAFAF7;
+    --bg-card: #FFFFFF;
+    --bg-card2: #F6F9F5;
+    --border: #DDE8D8;
+    --shadow: 0 2px 16px rgba(27,67,50,0.08);
+    --shadow-lg: 0 8px 40px rgba(27,67,50,0.14);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --font-serif: 'Literata', Georgia, serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --nav-h: 64px;
+  }
+  [data-theme="dark"] {
+    --text: #E8EFE5;
+    --text-muted: #94A38B;
+    --bg: #131A12;
+    --bg-card: #1C2B1A;
+    --bg-card2: #162214;
+    --border: #2A3D28;
+    --cream: #1C2B1A;
+    --sand: #1E2C1C;
+    --shadow: 0 2px 16px rgba(0,0,0,0.4);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.5);
+    --green-pale: #1E3A28;
+    --green-mist: #172A1E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-serif);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+    transition: background 0.3s, color 0.3s;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── LAYOUT ─── */
+  #app { display: flex; flex-direction: column; min-height: 100vh; }
+  .main-content {
+    flex: 1;
+    padding: 24px 16px calc(var(--nav-h) + 24px);
+    max-width: 640px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  /* ─── BOTTOM NAV ─── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: var(--nav-h);
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    z-index: 100;
+    box-shadow: 0 -4px 20px rgba(27,67,50,0.08);
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    transition: all 0.2s;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: none;
+    background: none;
+    flex: 1;
+  }
+  .nav-item svg { width: 22px; height: 22px; transition: all 0.2s; }
+  .nav-item.active { color: var(--green-mid); }
+  .nav-item.active svg { transform: scale(1.15); }
+  .nav-item:hover { color: var(--green-soft); }
+
+  /* ─── PAGE HEADER ─── */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-top: 8px;
+  }
+  .page-title {
+    font-size: 26px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .page-title span { color: var(--green-mid); font-weight: 600; }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: var(--shadow-lg); }
+  .card-title {
+    font-size: 13px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--green-mid);
+    margin-bottom: 12px;
+    font-weight: 400;
+  }
+  .card-accent {
+    background: linear-gradient(135deg, var(--green-mist), var(--cream));
+    border-color: var(--green-pale);
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-serif);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--green-mid);
+    color: white;
+  }
+  .btn-primary:hover { background: var(--green-deep); transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--green-mist);
+    color: var(--green-deep);
+    border: 1px solid var(--green-pale);
+  }
+  .btn-secondary:hover { background: var(--green-pale); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--bg-card2); color: var(--text); }
+  .btn-full { width: 100%; justify-content: center; }
+  .btn-sm { padding: 8px 14px; font-size: 13px; }
+
+  /* ─── INPUTS ─── */
+  textarea, input[type=text], input[type=number], select {
+    width: 100%;
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-family: var(--font-serif);
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    resize: vertical;
+  }
+  textarea:focus, input:focus, select:focus {
+    border-color: var(--green-soft);
+    box-shadow: 0 0 0 3px rgba(82,183,136,0.15);
+  }
+  textarea { min-height: 90px; }
+  label {
+    display: block;
+    font-size: 13px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .field { margin-bottom: 16px; }
+
+  /* ─── RANGE SLIDER ─── */
+  .range-wrap { position: relative; }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    background: var(--green-pale);
+    border-radius: 3px;
+    border: none;
+    outline: none;
+    padding: 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    background: var(--green-mid);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(45,106,79,0.4);
+    transition: transform 0.2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ─── BADGE / TAG ─── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    letter-spacing: 0.05em;
+  }
+  .badge-green { background: var(--green-mist); color: var(--green-deep); }
+  .badge-sand { background: var(--sand); color: #7B6B2A; }
+  .badge-red { background: #FEE2E2; color: #991B1B; }
+
+  /* ─── STREAK / STAT ─── */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-num {
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--green-mid);
+    line-height: 1;
+    display: block;
+    font-family: var(--font-mono);
+  }
+  .stat-label { font-size: 10px; font-family: var(--font-mono); text-transform: uppercase; color: var(--text-muted); margin-top: 4px; display: block; }
+
+  /* ─── JOURNAL ENTRY ─── */
+  .entry-item {
+    border-left: 3px solid var(--green-pale);
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    background: var(--bg-card);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .entry-item:hover { border-left-color: var(--green-soft); background: var(--bg-card2); }
+  .entry-date { font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); margin-bottom: 4px; }
+  .entry-preview { font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-meta { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+
+  /* ─── TECHNIQUE CARD ─── */
+  .technique-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 14px;
+    transition: box-shadow 0.2s;
+  }
+  .technique-card:hover { box-shadow: var(--shadow-lg); }
+  .technique-header {
+    padding: 16px 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .technique-icon { font-size: 24px; flex-shrink: 0; }
+  .technique-title { font-size: 16px; font-weight: 500; flex: 1; }
+  .technique-tag { font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); }
+  .technique-body {
+    padding: 0 20px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, padding 0.3s;
+  }
+  .technique-body.open {
+    max-height: 600px;
+    padding: 0 20px 20px;
+  }
+  .technique-step {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 24px; height: 24px;
+    background: var(--green-mist);
+    color: var(--green-deep);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    flex-shrink: 0;
+  }
+  .step-text { font-size: 14px; line-height: 1.6; color: var(--text); }
+
+  /* ─── LIBRARY ─── */
+  .lib-item {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+  .lib-item:last-child { border-bottom: none; }
+  .lib-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+  .lib-title { font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+  .lib-author { font-size: 12px; font-family: var(--font-mono); color: var(--text-muted); margin-bottom: 6px; }
+  .lib-desc { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+  .lib-link { font-size: 12px; color: var(--green-mid); text-decoration: none; font-family: var(--font-mono); }
+  .lib-link:hover { text-decoration: underline; }
+
+  /* ─── PROGRESS CHART ─── */
+  .chart-wrap { height: 120px; position: relative; margin: 16px 0; }
+  .chart-wrap canvas { width: 100% !important; height: 100% !important; }
+
+  /* ─── CHECKLIST ─── */
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-box {
+    width: 22px; height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .check-item.done .check-box {
+    background: var(--green-mid);
+    border-color: var(--green-mid);
+  }
+  .check-item.done .check-label { text-decoration: line-through; color: var(--text-muted); }
+  .check-label { font-size: 15px; }
+
+  /* ─── VICTORY ITEM ─── */
+  .victory-item {
+    display: flex;
+    gap: 12px;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--green-mist), var(--cream));
+    border-radius: var(--radius-sm);
+    margin-bottom: 10px;
+    border: 1px solid var(--green-pale);
+    align-items: flex-start;
+  }
+  .victory-emoji { font-size: 20px; }
+  .victory-text { font-size: 14px; }
+  .victory-date { font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); }
+
+  /* ─── BREATHE ANIMATION ─── */
+  .breathe-circle {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--green-soft), var(--green-mid));
+    margin: 20px auto;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-size: 15px;
+    font-family: var(--font-mono);
+    cursor: pointer;
+    transition: transform 0.3s;
+    box-shadow: 0 0 40px rgba(82,183,136,0.4);
+  }
+  @keyframes breatheIn { 0% { transform: scale(1); } 100% { transform: scale(1.5); } }
+  @keyframes breatheHold { 0%,100% { transform: scale(1.5); } }
+  @keyframes breatheOut { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+  .breathe-in { animation: breatheIn 4s ease-in forwards; }
+  .breathe-hold { animation: breatheHold 7s ease forwards; }
+  .breathe-out { animation: breatheOut 8s ease-out forwards; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal-sheet {
+    background: var(--bg-card);
+    width: 100%;
+    border-radius: 24px 24px 0 0;
+    padding: 28px 20px 40px;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .modal-overlay.open .modal-sheet { transform: translateY(0); }
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: -16px auto 24px;
+    display: block;
+  }
+  .modal-title { font-size: 20px; font-weight: 500; margin-bottom: 20px; }
+
+  /* ─── TOP BAR ─── */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px 0;
+    max-width: 640px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .logo-text {
+    font-size: 15px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.1em;
+    color: var(--green-mid);
+    font-weight: 400;
+  }
+  .top-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    color: var(--text-muted);
+  }
+  .icon-btn:hover { background: var(--green-mist); color: var(--green-mid); border-color: var(--green-pale); }
+
+  /* ─── QUOTE ─── */
+  .daily-quote {
+    font-size: 16px;
+    font-style: italic;
+    line-height: 1.7;
+    color: var(--text-muted);
+    padding: 16px 20px;
+    border-left: 3px solid var(--green-soft);
+    background: var(--cream);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    margin-bottom: 20px;
+  }
+
+  /* ─── PAGE TRANSITIONS ─── */
+  .page { display: none; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed;
+    bottom: calc(var(--nav-h) + 16px);
+    left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--green-deep);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-family: var(--font-mono);
+    z-index: 300;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── MISC ─── */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+  .text-muted { color: var(--text-muted); font-size: 14px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .flex-row { display: flex; align-items: center; gap: 10px; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-muted);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 15px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <span class="logo-text">BREAKTHECYCLE</span>
+    <div class="top-actions">
+      <button class="icon-btn" onclick="toggleTheme()" title="Тема">
+        <svg id="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+
+    <!-- ═══ HOME ═══ -->
+    <div id="page-home" class="page active">
+      <div class="page-header">
+        <h1 class="page-title">Добрый <span id="time-greeting">день</span></h1>
+      </div>
+
+      <div id="daily-quote-wrap" class="daily-quote"></div>
+
+      <div class="stat-row">
+        <div class="stat-box">
+          <span class="stat-num" id="stat-streak">0</span>
+          <span class="stat-label">дней подряд</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="stat-entries">0</span>
+          <span class="stat-label">записей</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="stat-victories">0</span>
+          <span class="stat-label">побед</span>
+        </div>
+      </div>
+
+      <div class="card card-accent">
+        <div class="card-title">Сегодня</div>
+        <div id="today-checklist"></div>
+        <div class="mt-16">
+          <button class="btn btn-primary btn-full" onclick="showPage('journal'); openNewEntry()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Записать в дневник
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Практика дня</div>
+        <div id="daily-technique"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Последняя запись</div>
+        <div id="last-entry-preview">
+          <div class="empty-state" style="padding:20px 0">
+            <div class="empty-text">Нет записей. Начни прямо сейчас.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ JOURNAL ═══ -->
+    <div id="page-journal" class="page">
+      <div class="page-header">
+        <h1 class="page-title"><span>Дневник</span></h1>
+        <button class="btn btn-primary btn-sm" onclick="openNewEntry()">+ Запись</button>
+      </div>
+
+      <div id="journal-list"></div>
+    </div>
+
+    <!-- ═══ TOOLKIT ═══ -->
+    <div id="page-toolkit" class="page">
+      <div class="page-header">
+        <h1 class="page-title"><span>Техники</span></h1>
+      </div>
+      <p class="text-muted" style="margin-bottom:20px">Проверенные практики для разрыва цикла избегания</p>
+      <div id="techniques-list"></div>
+    </div>
+
+    <!-- ═══ LIBRARY ═══ -->
+    <div id="page-library" class="page">
+      <div class="page-header">
+        <h1 class="page-title"><span>Библиотека</span></h1>
+      </div>
+      <p class="text-muted" style="margin-bottom:20px">Ключевые исследования и ресурсы</p>
+      <div class="card">
+        <div id="library-list"></div>
+      </div>
+    </div>
+
+    <!-- ═══ PROGRESS ═══ -->
+    <div id="page-progress" class="page">
+      <div class="page-header">
+        <h1 class="page-title"><span>Прогресс</span></h1>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-box">
+          <span class="stat-num" id="prog-streak">0</span>
+          <span class="stat-label">стрик</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="prog-total">0</span>
+          <span class="stat-label">всего дней</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="prog-avg">—</span>
+          <span class="stat-label">ср. страх</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Уровень страха (7 дней)</div>
+        <div class="chart-wrap">
+          <canvas id="fear-chart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Мои победы 🏆</div>
+        <div id="victories-list"></div>
+        <button class="btn btn-secondary btn-full mt-16" onclick="openVictoryModal()">+ Добавить победу</button>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+
+  <!-- ═══ BOTTOM NAV ═══ -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showPage('home')" id="nav-home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+      Главная
+    </button>
+    <button class="nav-item" onclick="showPage('journal')" id="nav-journal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Дневник
+    </button>
+    <button class="nav-item" onclick="showPage('toolkit')" id="nav-toolkit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+      Техники
+    </button>
+    <button class="nav-item" onclick="showPage('library')" id="nav-library">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      Знания
+    </button>
+    <button class="nav-item" onclick="showPage('progress')" id="nav-progress">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Прогресс
+    </button>
+  </nav>
+
+</div><!-- /app -->
+
+<!-- ═══ NEW ENTRY MODAL ═══ -->
+<div class="modal-overlay" id="new-entry-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Новая запись</div>
+
+    <div class="field">
+      <label>Что триггерило страх сегодня?</label>
+      <textarea id="field-trigger" placeholder="Опиши ситуацию, мысль или чувство..."></textarea>
+    </div>
+
+    <div class="field">
+      <label>Уровень страха нехватки (до)</label>
+      <input type="range" id="field-fear-before" min="1" max="10" value="5">
+      <div class="range-labels"><span>1 — спокойно</span><span id="fear-before-val">5</span><span>10 — паника</span></div>
+    </div>
+
+    <div class="field">
+      <label>Я замечаю цикл</label>
+      <div class="flex-row" style="flex-wrap:wrap;gap:8px" id="cycle-tags">
+        <button class="badge badge-sand" style="cursor:pointer;font-size:12px" onclick="toggleCycleTag(this,'страх нехватки')">😨 страх нехватки</button>
+        <button class="badge badge-sand" style="cursor:pointer;font-size:12px" onclick="toggleCycleTag(this,'избегание')">🙈 избегание</button>
+        <button class="badge badge-sand" style="cursor:pointer;font-size:12px" onclick="toggleCycleTag(this,'прокрастинация')">⏸ прокрастинация</button>
+        <button class="badge badge-sand" style="cursor:pointer;font-size:12px" onclick="toggleCycleTag(this,'сужение')">📉 сужение</button>
+        <button class="badge badge-sand" style="cursor:pointer;font-size:12px" onclick="toggleCycleTag(this,'самокритика')">🔇 самокритика</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Маленький шаг (5 минут сопротивления)</label>
+      <textarea id="field-step" placeholder="Какое микродействие сделал или планирую?..." style="min-height:70px"></textarea>
+    </div>
+
+    <div class="field">
+      <label>Благодарность — 3 вещи, которые уже есть</label>
+      <input type="text" id="field-g1" placeholder="1. ...">
+      <input type="text" id="field-g2" placeholder="2. ..." style="margin-top:8px">
+      <input type="text" id="field-g3" placeholder="3. ..." style="margin-top:8px">
+    </div>
+
+    <div class="field">
+      <label>Уровень страха (после)</label>
+      <input type="range" id="field-fear-after" min="1" max="10" value="5">
+      <div class="range-labels"><span>1</span><span id="fear-after-val">5</span><span>10</span></div>
+    </div>
+
+    <div class="field">
+      <label>Заметки / Рефрейминг</label>
+      <textarea id="field-notes" placeholder="Альтернативная интерпретация, мысли..." style="min-height:70px"></textarea>
+    </div>
+
+    <button class="btn btn-primary btn-full" onclick="saveEntry()">Сохранить запись</button>
+    <button class="btn btn-ghost btn-full mt-8" onclick="closeModal('new-entry-modal')">Отмена</button>
+  </div>
+</div>
+
+<!-- ═══ ENTRY VIEW MODAL ═══ -->
+<div class="modal-overlay" id="view-entry-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div id="view-entry-content"></div>
+    <button class="btn btn-ghost btn-full mt-16" onclick="closeModal('view-entry-modal')">Закрыть</button>
+  </div>
+</div>
+
+<!-- ═══ VICTORY MODAL ═══ -->
+<div class="modal-overlay" id="victory-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Новая победа 🏆</div>
+    <div class="field">
+      <label>Опиши свою победу</label>
+      <textarea id="victory-text" placeholder="Что ты сделал вопреки страху? Даже маленький шаг — это победа!"></textarea>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="saveVictory()">Добавить</button>
+    <button class="btn btn-ghost btn-full mt-8" onclick="closeModal('victory-modal')">Отмена</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════
+
+const QUOTES = [
+  "Страх нехватки — это рефлекс, а не реальность. Ты способен замечать его.",
+  "Каждый маленький шаг — это доказательство против цикла.",
+  "Избегание кажется облегчением, но углубляет ловушку. Один маленький шаг разрывает петлю.",
+  "Ты уже что-то имеешь. Изобилие начинается с замечания этого.",
+  "Напряжение при действии — признак роста, не опасности.",
+  "Не нужно победить весь страх. Достаточно сделать следующий маленький шаг.",
+  "Паттерн виден только когда ты делаешь шаг назад и смотришь на него. Ты уже это делаешь.",
+  "CBT напоминает: мысль — это не факт. Что скажет о ситуации твой будущий я через год?",
+  "Пять минут сопротивления — это уже разрыв цикла.",
+];
+
+const TECHNIQUES = [
+  {
+    icon: "⏱️",
+    title: "5-минутное сопротивление",
+    tag: "Экспозиция",
+    steps: [
+      "Выбери одну задачу, которую избегаешь (самую маленькую версию).",
+      "Поставь таймер на 5 минут. Только 5 минут — никаких обязательств дольше.",
+      "Начни. Если через 5 минут хочешь продолжить — продолжай. Если нет — стоп.",
+      "После запиши: что почувствовал? Уровень тревоги до и после?",
+      "Повтори завтра. Мозг начнёт ассоциировать задачу с «не страшно».",
+    ]
+  },
+  {
+    icon: "🪜",
+    title: "Лестница страха (Exposure Ladder)",
+    tag: "CBT",
+    steps: [
+      "Выпиши пугающую ситуацию или задачу (например: «открыть счёт в банке»).",
+      "Разбей её на 5–7 микрошагов от самого лёгкого к самому трудному.",
+      "Начни с шага, страх перед которым 2–3 из 10 (не 8–9!).",
+      "Выполняй шаги по очереди, только переходи дальше когда страх предыдущего снизился до 2/10.",
+      "Фиксируй каждый пройденный шаг в разделе «Победы».",
+    ]
+  },
+  {
+    icon: "🌬️",
+    title: "Дыхание 4-7-8",
+    tag: "Заземление",
+    breathe: true,
+    steps: [
+      "Найди тихое место, сядь прямо.",
+      "Выдохни полностью через рот.",
+      "Вдохни через нос на 4 счёта (смотри на круг).",
+      "Задержи дыхание на 7 счётов.",
+      "Медленно выдохни через рот на 8 счётов.",
+      "Повтори 4 цикла. Активирует парасимпатику — тело успокаивается физически.",
+    ]
+  },
+  {
+    icon: "🌿",
+    title: "Заземление 5-4-3-2-1",
+    tag: "Заземление",
+    steps: [
+      "5 вещей, которые ты ВИДИШЬ прямо сейчас. Назови их вслух или в уме.",
+      "4 вещи, которые ты можешь ПОТРОГАТЬ. Прикоснись и почувствуй текстуру.",
+      "3 звука, которые ты СЛЫШИШЬ. Слушай внимательно.",
+      "2 вещи, которые ты ЧУВСТВУЕШЬ по запаху.",
+      "1 вкус, который ты ощущаешь.",
+      "Ты здесь, ты в безопасности. Страх нехватки — это мысль, не угроза.",
+    ]
+  },
+  {
+    icon: "🔄",
+    title: "Сдвиг в abundance mindset",
+    tag: "Когнитивный рефрейминг",
+    steps: [
+      "Поймай мысль дефицита: «У меня нет X», «Всё уходит», «Мне никогда не хватит».",
+      "Запиши её дословно.",
+      "Задай вопрос: «Какие доказательства ПРОТИВ этой мысли существуют прямо сейчас?»",
+      "Найди 3 вещи, которые у тебя уже есть (ресурсы, навыки, поддержка, время).",
+      "Перефразируй: «Прямо сейчас у меня есть... и это достаточно для следующего шага».",
+      "Не нужно верить фразе на 100% — достаточно 30% сомнения в катастрофической мысли.",
+    ]
+  },
+  {
+    icon: "🙏",
+    title: "Практика благодарности",
+    tag: "Позитивная психология",
+    steps: [
+      "Каждый день (лучше вечером) запиши 3 конкретные вещи, за которые благодарен.",
+      "Важно: будь конкретен. Не «здоровье», а «сегодня утром я мог выпить горячий кофе».",
+      "Для каждой вещи ответь: почему это произошло?",
+      "Почувствуй это физически — где в теле ощущается признательность?",
+      "Исследования Эммонса: 4 недели практики значимо снижают тревогу и усиливают ощущение достаточности.",
+    ]
+  },
+  {
+    icon: "🧠",
+    title: "CBT-рефрейминг мысли",
+    tag: "CBT",
+    steps: [
+      "Запиши автоматическую мысль дословно (например: «Я провалюсь, у меня нет денег»).",
+      "Оцени её силу: насколько ты в неё веришь (0–100%)?",
+      "Задай: «Какие факты подтверждают эту мысль? Какие опровергают?»",
+      "Задай: «Что бы я сказал другу с такой же мыслью?»",
+      "Сформулируй сбалансированную альтернативу: «Есть риски, И у меня есть ресурсы для...»",
+      "Переоцени веру в исходную мысль. Обычно снижается до 30–50%.",
+    ]
+  },
+];
+
+const LIBRARY = [
+  {
+    icon: "📗",
+    title: "Scarcity: Why Having Too Little Means So Much",
+    author: "Sendhil Mullainathan & Eldar Shafir (2013)",
+    desc: "Основополагающая книга о психологии дефицита. Показывает, как нехватка (денег, времени, внимания) захватывает ментальную пропускную способность и создаёт тоннельное мышление.",
+    link: "https://www.hup.harvard.edu/catalog.php?isbn=9780674284821",
+    type: "book"
+  },
+  {
+    icon: "📄",
+    title: "Poverty Impedes Cognitive Function",
+    author: "Mani, Mullainathan, Shafir, Zhao — Science (2013)",
+    desc: "Landmark исследование: бедность снижает когнитивные способности примерно на 13 IQ пунктов через механизм «ментальной нагрузки» и постоянного беспокойства о ресурсах.",
+    link: "https://www.science.org/doi/10.1126/science.1238041",
+    type: "paper"
+  },
+  {
+    icon: "📄",
+    title: "Some Consequences of Having Too Little",
+    author: "Shah, Mullainathan, Shafir — Science (2012)",
+    desc: "Исследование о том, как дефицит вызывает «заимствование» из будущего ресурса, создавая замкнутый цикл нехватки. Прямое научное основание приложения.",
+    link: "https://www.science.org/doi/10.1126/science.1222426",
+    type: "paper"
+  },
+  {
+    icon: "🌐",
+    title: "8 Strategies to Transform a Scarcity Mindset",
+    author: "PositivePsychology.com",
+    desc: "Практическое руководство с доказательно-обоснованными стратегиями перехода от мышления дефицита к изобилию. Основано на исследованиях позитивной психологии.",
+    link: "https://positivepsychology.com/scarcity-mindset/",
+    type: "article"
+  },
+  {
+    icon: "📗",
+    title: "The Psychology of Money",
+    author: "Morgan Housel (2020)",
+    desc: "Как наше поведение с деньгами определяется не знаниями, а психологией. Особенно релевантны главы о страхе, жадности и ментальных моделях богатства.",
+    link: "https://www.harriman-house.com/psychologyofmoney",
+    type: "book"
+  },
+  {
+    icon: "📗",
+    title: "Feeling Good: The New Mood Therapy",
+    author: "David D. Burns (1980/1999)",
+    desc: "Классика CBT. Практические инструменты для работы с когнитивными искажениями, которые лежат в основе цикла страх-избегание.",
+    link: "https://feelinggood.com/books/",
+    type: "book"
+  },
+  {
+    icon: "📄",
+    title: "Avoidance and Its Long-Term Consequences",
+    author: "Hayes et al. — Journal of Anxiety Disorders",
+    desc: "Исследование механизмов избегающего поведения: краткосрочное облегчение усиливает долгосрочную тревогу. Обоснование техники экспозиции.",
+    link: "https://www.sciencedirect.com/journal/journal-of-anxiety-disorders",
+    type: "paper"
+  },
+  {
+    icon: "🌐",
+    title: "Abundance vs Scarcity Mindset",
+    author: "Greater Good Science Center, UC Berkeley",
+    desc: "Научно-популярный обзор исследований о мышлении изобилия, социальном сравнении и благодарности как практиках переключения нейронных паттернов.",
+    link: "https://greatergood.berkeley.edu",
+    type: "article"
+  },
+];
+
+const CHECKLIST_ITEMS = [
+  { id: "c1", text: "Записал триггер дня" },
+  { id: "c2", text: "Сделал маленький шаг (5 мин)" },
+  { id: "c3", text: "3 благодарности" },
+  { id: "c4", text: "Дыхание или заземление" },
+];
+
+// ═══════════════════════════════════════════
+//  STORAGE
+// ═══════════════════════════════════════════
+
+function load(key, def = null) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; }
+  catch { return def; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+function getEntries() { return load('btc_entries', []); }
+function saveEntries(e) { save('btc_entries', e); }
+function getVictories() { return load('btc_victories', []); }
+function saveVictories(v) { save('btc_victories', v); }
+function getChecklist() {
+  const today = todayStr();
+  const stored = load('btc_checklist_' + today, {});
+  return stored;
+}
+function saveChecklist(v) { save('btc_checklist_' + todayStr(), v); }
+
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+// ═══════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'journal') renderJournal();
+  if (name === 'progress') renderProgress();
+  if (name === 'home') renderHome();
+}
+
+// ═══════════════════════════════════════════
+//  MODALS
+// ═══════════════════════════════════════════
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', function(e) {
+    if (e.target === this) closeModal(this.id);
+  });
+});
+
+// ═══════════════════════════════════════════
+//  NEW ENTRY
+// ═══════════════════════════════════════════
+
+let selectedTags = [];
+
+function openNewEntry() {
+  selectedTags = [];
+  document.getElementById('field-trigger').value = '';
+  document.getElementById('field-step').value = '';
+  document.getElementById('field-notes').value = '';
+  document.getElementById('field-g1').value = '';
+  document.getElementById('field-g2').value = '';
+  document.getElementById('field-g3').value = '';
+  document.getElementById('field-fear-before').value = 5;
+  document.getElementById('field-fear-after').value = 5;
+  document.getElementById('fear-before-val').textContent = 5;
+  document.getElementById('fear-after-val').textContent = 5;
+  document.querySelectorAll('#cycle-tags .badge').forEach(b => b.classList.remove('badge-green'));
+  document.querySelectorAll('#cycle-tags .badge').forEach(b => b.classList.add('badge-sand'));
+  openModal('new-entry-modal');
+}
+
+document.getElementById('field-fear-before').addEventListener('input', function() {
+  document.getElementById('fear-before-val').textContent = this.value;
+});
+document.getElementById('field-fear-after').addEventListener('input', function() {
+  document.getElementById('fear-after-val').textContent = this.value;
+});
+
+function toggleCycleTag(el, tag) {
+  if (selectedTags.includes(tag)) {
+    selectedTags = selectedTags.filter(t => t !== tag);
+    el.classList.remove('badge-green');
+    el.classList.add('badge-sand');
+  } else {
+    selectedTags.push(tag);
+    el.classList.add('badge-green');
+    el.classList.remove('badge-sand');
+  }
+}
+
+function saveEntry() {
+  const trigger = document.getElementById('field-trigger').value.trim();
+  if (!trigger) { showToast('Опиши триггер — это ключевое поле'); return; }
+
+  const entry = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    trigger,
+    tags: [...selectedTags],
+    step: document.getElementById('field-step').value.trim(),
+    gratitude: [
+      document.getElementById('field-g1').value.trim(),
+      document.getElementById('field-g2').value.trim(),
+      document.getElementById('field-g3').value.trim(),
+    ].filter(Boolean),
+    fearBefore: +document.getElementById('field-fear-before').value,
+    fearAfter: +document.getElementById('field-fear-after').value,
+    notes: document.getElementById('field-notes').value.trim(),
+  };
+
+  const entries = getEntries();
+  entries.unshift(entry);
+  saveEntries(entries);
+
+  // update streak
+  updateStreak();
+
+  closeModal('new-entry-modal');
+  showToast('Запись сохранена ✓');
+  renderHome();
+}
+
+// ═══════════════════════════════════════════
+//  STREAK
+// ═══════════════════════════════════════════
+
+function updateStreak() {
+  const entries = getEntries();
+  if (!entries.length) { save('btc_streak', 0); return; }
+
+  const days = new Set(entries.map(e => e.date.slice(0,10)));
+  let streak = 0;
+  const today = new Date();
+  let d = new Date(today);
+  while (days.has(d.toISOString().slice(0,10))) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  save('btc_streak', streak);
+  return streak;
+}
+
+function getStreak() { return load('btc_streak', 0); }
+
+// ═══════════════════════════════════════════
+//  HOME
+// ═══════════════════════════════════════════
+
+function renderHome() {
+  // greeting
+  const h = new Date().getHours();
+  const gr = h < 12 ? 'утро' : h < 17 ? 'день' : h < 22 ? 'вечер' : 'ночь';
+  document.getElementById('time-greeting').textContent = gr;
+
+  // quote
+  const qi = Math.floor(Date.now() / 86400000) % QUOTES.length;
+  document.getElementById('daily-quote-wrap').textContent = '«' + QUOTES[qi] + '»';
+
+  // stats
+  const entries = getEntries();
+  const streak = getStreak();
+  const victories = getVictories();
+  document.getElementById('stat-streak').textContent = streak;
+  document.getElementById('stat-entries').textContent = entries.length;
+  document.getElementById('stat-victories').textContent = victories.length;
+
+  // checklist
+  renderTodayChecklist();
+
+  // daily technique
+  const ti = Math.floor(Date.now() / 86400000) % TECHNIQUES.length;
+  const t = TECHNIQUES[ti];
+  document.getElementById('daily-technique').innerHTML = `
+    <div class="flex-row" style="margin-bottom:10px">
+      <span style="font-size:22px">${t.icon}</span>
+      <span style="font-size:15px;font-weight:500">${t.title}</span>
+    </div>
+    <p class="text-muted" style="font-size:14px;margin-bottom:10px">${t.steps[0]}</p>
+    <button class="btn btn-secondary btn-sm" onclick="showPage('toolkit')">Открыть технику →</button>
+  `;
+
+  // last entry
+  if (entries.length) {
+    const e = entries[0];
+    document.getElementById('last-entry-preview').innerHTML = `
+      <div class="entry-date">${formatDate(e.date)}</div>
+      <div style="font-size:14px;margin-bottom:8px">${e.trigger.slice(0,120)}${e.trigger.length > 120 ? '...' : ''}</div>
+      <div class="flex-row">
+        <span class="badge badge-sand">😨 ${e.fearBefore} → ${e.fearAfter}</span>
+        ${e.tags.map(t => `<span class="badge badge-green">${t}</span>`).join('')}
+      </div>
+    `;
+  }
+}
+
+function renderTodayChecklist() {
+  const checked = getChecklist();
+  document.getElementById('today-checklist').innerHTML = CHECKLIST_ITEMS.map(item => `
+    <div class="check-item ${checked[item.id] ? 'done' : ''}" onclick="toggleCheck('${item.id}')">
+      <div class="check-box">
+        ${checked[item.id] ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+      </div>
+      <span class="check-label">${item.text}</span>
+    </div>
+  `).join('');
+}
+
+function toggleCheck(id) {
+  const checked = getChecklist();
+  checked[id] = !checked[id];
+  saveChecklist(checked);
+  renderTodayChecklist();
+}
+
+// ═══════════════════════════════════════════
+//  JOURNAL
+// ═══════════════════════════════════════════
+
+function renderJournal() {
+  const entries = getEntries();
+  const list = document.getElementById('journal-list');
+  if (!entries.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📓</div><div class="empty-text">Нет записей. Начни наблюдать за собой — это уже первый шаг.</div></div>`;
+    return;
+  }
+  list.innerHTML = entries.map(e => `
+    <div class="entry-item" onclick="viewEntry(${e.id})">
+      <div class="entry-date">${formatDate(e.date)}</div>
+      <div class="entry-preview">${e.trigger}</div>
+      <div class="entry-meta">
+        <span class="badge badge-sand" style="font-size:10px">😨 ${e.fearBefore}→${e.fearAfter}</span>
+        ${e.tags.slice(0,2).map(t => `<span class="badge badge-green" style="font-size:10px">${t}</span>`).join('')}
+        ${e.step ? '<span class="badge" style="background:var(--green-mist);color:var(--green-deep);font-size:10px">✓ шаг</span>' : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewEntry(id) {
+  const entry = getEntries().find(e => e.id === id);
+  if (!entry) return;
+  const html = `
+    <div class="modal-title" style="font-size:16px">${formatDate(entry.date)}</div>
+    <div class="field"><label>Триггер</label><div style="font-size:15px;line-height:1.6">${entry.trigger}</div></div>
+    ${entry.tags.length ? `<div class="field"><label>Циклы</label><div class="flex-row" style="flex-wrap:wrap;gap:8px">${entry.tags.map(t=>`<span class="badge badge-green">${t}</span>`).join('')}</div></div>` : ''}
+    <div class="field"><label>Уровень страха</label><div class="flex-row"><span class="badge badge-sand">До: ${entry.fearBefore}</span><span>→</span><span class="badge ${entry.fearAfter < entry.fearBefore ? 'badge-green' : 'badge-red'}">После: ${entry.fearAfter}</span></div></div>
+    ${entry.step ? `<div class="field"><label>Маленький шаг</label><div style="font-size:15px">${entry.step}</div></div>` : ''}
+    ${entry.gratitude.length ? `<div class="field"><label>Благодарность</label><ul style="list-style:none;padding:0">${entry.gratitude.map(g=>`<li style="font-size:14px;padding:4px 0;border-bottom:1px solid var(--border)">🌿 ${g}</li>`).join('')}</ul></div>` : ''}
+    ${entry.notes ? `<div class="field"><label>Заметки</label><div style="font-size:14px;line-height:1.6;color:var(--text-muted)">${entry.notes}</div></div>` : ''}
+    <button class="btn btn-ghost btn-sm" style="color:#991B1B;border-color:#FCA5A5" onclick="deleteEntry(${entry.id})">Удалить</button>
+  `;
+  document.getElementById('view-entry-content').innerHTML = html;
+  openModal('view-entry-modal');
+}
+
+function deleteEntry(id) {
+  if (!confirm('Удалить эту запись?')) return;
+  saveEntries(getEntries().filter(e => e.id !== id));
+  closeModal('view-entry-modal');
+  renderJournal();
+  updateStreak();
+  showToast('Запись удалена');
+}
+
+// ═══════════════════════════════════════════
+//  TECHNIQUES
+// ═══════════════════════════════════════════
+
+function renderTechniques() {
+  document.getElementById('techniques-list').innerHTML = TECHNIQUES.map((t, i) => `
+    <div class="technique-card">
+      <div class="technique-header" onclick="toggleTechnique(${i})">
+        <span class="technique-icon">${t.icon}</span>
+        <span class="technique-title">${t.title}</span>
+        <span class="technique-tag">${t.tag}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;transition:transform 0.3s" id="tech-arrow-${i}"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="technique-body" id="tech-body-${i}">
+        ${t.breathe ? `<div id="breathe-area-${i}">
+          <div class="breathe-circle" id="breathe-circle-${i}" onclick="startBreathe(${i})">нажми</div>
+          <p id="breathe-instr-${i}" style="text-align:center;font-size:13px;font-family:var(--font-mono);color:var(--text-muted);margin-bottom:16px">Нажми на круг для начала</p>
+        </div>` : ''}
+        ${t.steps.map((s, si) => `
+          <div class="technique-step">
+            <div class="step-num">${si+1}</div>
+            <div class="step-text">${s}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleTechnique(i) {
+  const body = document.getElementById('tech-body-' + i);
+  const arrow = document.getElementById('tech-arrow-' + i);
+  body.classList.toggle('open');
+  arrow.style.transform = body.classList.contains('open') ? 'rotate(180deg)' : '';
+}
+
+// ─── BREATHE ───
+let breatheTimeout = null;
+
+function startBreathe(idx) {
+  if (breatheTimeout) clearTimeout(breatheTimeout);
+  const circle = document.getElementById('breathe-circle-' + idx);
+  const instr = document.getElementById('breathe-instr-' + idx);
+  
+  function cycle() {
+    circle.className = 'breathe-circle breathe-in';
+    instr.textContent = 'Вдох... (4 сек)';
+    breatheTimeout = setTimeout(() => {
+      circle.className = 'breathe-circle breathe-hold';
+      instr.textContent = 'Задержи... (7 сек)';
+      breatheTimeout = setTimeout(() => {
+        circle.className = 'breathe-circle breathe-out';
+        instr.textContent = 'Выдох... (8 сек)';
+        breatheTimeout = setTimeout(cycle, 8000);
+      }, 7000);
+    }, 4000);
+  }
+  cycle();
+}
+
+// ═══════════════════════════════════════════
+//  LIBRARY
+// ═══════════════════════════════════════════
+
+function renderLibrary() {
+  document.getElementById('library-list').innerHTML = LIBRARY.map(item => `
+    <div class="lib-item">
+      <span class="lib-icon">${item.icon}</span>
+      <div>
+        <div class="lib-title">${item.title}</div>
+        <div class="lib-author">${item.author}</div>
+        <div class="lib-desc">${item.desc}</div>
+        <a href="${item.link}" target="_blank" rel="noopener" class="lib-link">Открыть источник →</a>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════
+//  PROGRESS
+// ═══════════════════════════════════════════
+
+function renderProgress() {
+  const entries = getEntries();
+  const streak = getStreak();
+  const victories = getVictories();
+
+  document.getElementById('prog-streak').textContent = streak;
+  document.getElementById('prog-total').textContent = new Set(entries.map(e => e.date.slice(0,10))).size;
+
+  if (entries.length) {
+    const avg = (entries.reduce((s, e) => s + e.fearBefore, 0) / entries.length).toFixed(1);
+    document.getElementById('prog-avg').textContent = avg;
+  }
+
+  renderFearChart(entries);
+  renderVictories(victories);
+}
+
+function renderFearChart(entries) {
+  const canvas = document.getElementById('fear-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth * 2;
+  canvas.height = canvas.offsetHeight * 2;
+  ctx.scale(2, 2);
+  const w = canvas.offsetWidth / 2;
+  const h = canvas.offsetHeight / 2;
+
+  // last 7 days data
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    const dayEntries = entries.filter(e => e.date.slice(0, 10) === key);
+    const avg = dayEntries.length ? dayEntries.reduce((s, e) => s + e.fearBefore, 0) / dayEntries.length : null;
+    days.push({ label: d.toLocaleDateString('ru', {weekday:'short'}), value: avg });
+  }
+
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const textColor = isDark ? '#94A38B' : '#6B705C';
+  const lineColor = '#52B788';
+  const dotColor = '#2D6A4F';
+
+  ctx.clearRect(0, 0, w, h);
+
+  const pad = { top: 10, right: 10, bottom: 28, left: 28 };
+  const chartW = w - pad.left - pad.right;
+  const chartH = h - pad.top - pad.bottom;
+
+  // grid lines
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.top + chartH - (i / 5) * chartH;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + chartW, y); ctx.stroke();
+    ctx.fillStyle = textColor;
+    ctx.font = '9px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(i * 2, pad.left - 4, y + 3);
+  }
+
+  // line
+  const points = days.map((d, i) => ({
+    x: pad.left + (i / (days.length - 1)) * chartW,
+    y: d.value !== null ? pad.top + chartH - (d.value / 10) * chartH : null
+  }));
+
+  // gradient fill
+  const gradient = ctx.createLinearGradient(0, pad.top, 0, pad.top + chartH);
+  gradient.addColorStop(0, 'rgba(82,183,136,0.3)');
+  gradient.addColorStop(1, 'rgba(82,183,136,0)');
+
+  ctx.beginPath();
+  let started = false;
+  points.forEach((p, i) => {
+    if (p.y === null) return;
+    if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+    else ctx.lineTo(p.x, p.y);
+  });
+  // close path for fill
+  const validPts = points.filter(p => p.y !== null);
+  if (validPts.length > 1) {
+    ctx.lineTo(validPts[validPts.length-1].x, pad.top + chartH);
+    ctx.lineTo(validPts[0].x, pad.top + chartH);
+    ctx.closePath();
+    ctx.fillStyle = gradient;
+    ctx.fill();
+  }
+
+  // line
+  ctx.beginPath();
+  started = false;
+  points.forEach(p => {
+    if (p.y === null) { started = false; return; }
+    if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+    else ctx.lineTo(p.x, p.y);
+  });
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // dots
+  points.forEach(p => {
+    if (p.y === null) return;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = dotColor;
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+
+  // labels
+  ctx.fillStyle = textColor;
+  ctx.font = '9px monospace';
+  ctx.textAlign = 'center';
+  days.forEach((d, i) => {
+    ctx.fillText(d.label, pad.left + (i / (days.length - 1)) * chartW, h - 4);
+  });
+}
+
+function renderVictories(victories) {
+  const list = document.getElementById('victories-list');
+  if (!victories.length) {
+    list.innerHTML = `<div class="empty-state" style="padding:20px 0"><div class="empty-text">Нет побед пока. Добавь первую — даже маленькая победа над страхом считается!</div></div>`;
+    return;
+  }
+  list.innerHTML = victories.slice().reverse().map(v => `
+    <div class="victory-item">
+      <span class="victory-emoji">🏆</span>
+      <div>
+        <div class="victory-text">${v.text}</div>
+        <div class="victory-date">${formatDate(v.date)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openVictoryModal() { openModal('victory-modal'); }
+
+function saveVictory() {
+  const text = document.getElementById('victory-text').value.trim();
+  if (!text) { showToast('Опиши свою победу'); return; }
+  const victories = getVictories();
+  victories.push({ id: Date.now(), text, date: new Date().toISOString() });
+  saveVictories(victories);
+  document.getElementById('victory-text').value = '';
+  closeModal('victory-modal');
+  renderProgress();
+  showToast('Победа добавлена! 🏆');
+  // update stat on home
+  document.getElementById('stat-victories').textContent = victories.length;
+}
+
+// ═══════════════════════════════════════════
+//  THEME
+// ═══════════════════════════════════════════
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  save('btc_theme', isDark ? 'light' : 'dark');
+  // re-render chart if on progress page
+  const entries = getEntries();
+  if (document.getElementById('page-progress').classList.contains('active')) {
+    setTimeout(() => renderFearChart(entries), 100);
+  }
+}
+
+// ═══════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+
+function init() {
+  // restore theme
+  const theme = load('btc_theme', 'light');
+  document.documentElement.setAttribute('data-theme', theme);
+
+  updateStreak();
+  renderHome();
+  renderTechniques();
+  renderLibrary();
+}
+
+init();
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
